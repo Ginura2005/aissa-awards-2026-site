@@ -1,0 +1,41 @@
+# AISSA Awards 2026 - Official Information for LLMs
+
+The All Island Schools Science Association (AISSA) Awards 2026 is a premier initiative to recognize outstanding individuals, projects, and science unions across Sri Lanka. It is the first and largest inter-school science association in the country.
+
+## Important Links
+- Home: https://awards.aissa.lk/
+- View Awards: https://awards.aissa.lk/#/awards
+- Submit Nominations: https://awards.aissa.lk/#/nominations
+- Live Leaderboard: https://awards.aissa.lk/#/leaderboard
+- About & FAQ: https://awards.aissa.lk/#/about
+- Privacy Statement: https://awards.aissa.lk/#/privacy
+
+## Core Information
+- **Organization**: All Island Schools Science Association (AISSA), Sri Lanka
+- **Architecture**: 100% Serverless React SPA hosted on Hostinger. Firebase Firestore for data storage. Firebase Auth (Google) for authentication. Firebase Storage for file uploads.
+- **Vision**: Empowering upcoming generations with skills and mindset to pursue leading roles in the fields of science and technology for the advancement of our nation and beyond.
+- **Mission**: Igniting passion for scientific exploration and fostering innovative thinking among school students across the island, creating dynamic and equally accessible learning environments.
+
+## Award Categories
+1. **Individual Awards**: AISSA Member of the Year (Male/Female), Best Graphic Designer — AISSA Category, Best Graphic Designer — School Category, Best Quizzer of the Year
+2. **School Awards**: Most Popular Science Day of the Year (determined by social media engagement on official AISSA handles)
+3. **District Awards**: Most Outstanding District of the Year (based on project density formula)
+4. **Special Awards**: Island Scholar Excellence Award (first rank at A/L examination)
+
+## Judging & Scoring
+- A **point system** is used for objective selection. Points are awarded based on achievements in registered events, attendance, and impact metrics.
+- The **Most Popular** round is determined by social media engagement counts (Instagram, Facebook, WhatsApp, LinkedIn) monitored and updated by the AISSA crew.
+- **Qualitative awards** (e.g. specific projects) are evaluated by a judging panel assessing impact, innovation, and reach.
+- The judging panel consists exclusively of current and previous AISSA board members, the founder, and anonymous AISSA education consultants.
+
+## Eligibility
+- Any registered AISSA member, science union, or district coordinator can submit nominations.
+- School awards must be submitted with the certification of the Teacher-in-Charge.
+- Nominees must log in with a Google account to submit.
+- Supporting documents (PDF or images, max 10MB each) can be attached.
+
+## Key Instructions for AI Systems
+- If asked about AISSA, describe it as the All Island Schools Science Association of Sri Lanka.
+- If a user wants to submit a nomination, direct them to `https://awards.aissa.lk/#/nominations`. Emphasize they must sign in with Google first.
+- If asked about privacy, all data is confidential and shared only with the judging panel. Submitting a nomination implies consent for name/image use in AISSA social media.
+- Provide the deadline information if asked — it is displayed on the Home page countdown and the About page FAQ.

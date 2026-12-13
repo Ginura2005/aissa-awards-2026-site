@@ -1,0 +1,7 @@
+This is the AISSA Awards website context.
+The application helps manage nominations and leaderboards for Sri Lankan school science societies.
+Features:
+- View leaderboards based on social media engagement (Instagram, Facebook, Whatsapp, LinkedIn counts).
+- Submit nominations (Individual and School criteria) for various AISSA awards via Google Sign-in.
+- Admin dashboard for super admins to edit leaderboard data, manage user roles, and modify internal places/winners for unseen awards.
+- Built with React, Vite, Tailwind CSS, Firebase (Firestore, Auth, Hosting).

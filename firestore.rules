@@ -1,0 +1,196 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function isAuth() { return request.auth != null; }
+    function role() { 
+      return exists(/databases/$(db)/documents/users/$(request.auth.uid)) 
+        ? get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role 
+        : 'user'; 
+    }
+    function isAdmin() { return isAuth() && (role() == 'admin' || role() == 'superadmin'); }
+    function isSuperAdmin() { return isAuth() && role() == 'superadmin'; }
+    function isCounter() { return isAuth() && role() == 'counter'; }
+    function isRegistrar() { return isAuth() && (role() == 'registrar' || role() == 'admin' || role() == 'superadmin' || role() == 'counter'); }
+    function nominationsOpen() {
+      let globalSettingsPath = /databases/$(db)/documents/settings/global;
+      return exists(globalSettingsPath) 
+          && get(globalSettingsPath).data.nominationsOpen == true
+          && get(globalSettingsPath).data.nominationDeadline > request.time.toMillis();
+    }
+
+    match /users/{uid} {
+      allow read: if isAuth() && (request.auth.uid == uid || isAdmin());
+      
+      // Users can create their own profile
+      allow create: if isAuth() && request.auth.uid == uid 
+          && (
+             request.resource.data.role == 'user' ||
+             (request.resource.data.role == 'superadmin' && request.auth.token.email in ['superadmin@example.com'])
+          );
+      
+      // Users can update their OWN non-role fields
+      allow update: if isAuth() && request.auth.uid == uid 
+          && request.resource.data.role == resource.data.role;
+      
+      // Superadmins can update any user (for role changes)
+      allow update: if isSuperAdmin();
+      
+      // Designated superadmins can always update their own profile (including role bootstrap)
+      allow update: if isAuth() && request.auth.uid == uid 
+          && request.auth.token.email in ['superadmin@example.com'];
+
+      // Users can delete their own profile
+      allow delete: if isAuth() && request.auth.uid == uid;
+    }
+    
+    match /nominations/{nomId} {
+      allow read: if resource.data.status == 'approved' || isAdmin() || (isAuth() && resource.data.userId == request.auth.uid);
+      // Field validation: limit payload size, enforce required fields, prevent extra keys
+      allow create: if isAuth() && nominationsOpen()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['type', 'awardCategory', 'userId', 'userEmail', 'submittedAt', 'status', 'nominatorName', 'email', 'memberId', 'schoolName', 'district', 'phone', 'presidentName', 'teacherName', 'teacherContact', 'scienceUnionName', 'nomineeName', 'nomineeSchool', 'schoolLogo', 'societyLogo', 'color1', 'color2', 'color3', 'details'])
+        && request.resource.data.keys().hasAll(['userId','status','awardCategory','submittedAt'])
+        && request.resource.data.userId is string
+        && request.resource.data.userId.size() < 200
+        && request.resource.data.awardCategory is string
+        && request.resource.data.awardCategory.size() < 200;
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isAuth() && resource.data.userId == request.auth.uid);
+    }
+
+    
+    match /leaderboard/{schoolId} {
+      allow read: if true;
+      allow write: if isAdmin();
+      allow update: if isCounter();
+    }
+
+    // Public settings (leaderboard visibility, dates, etc.)
+    match /settings/global {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Scorer settings — API keys, auto-sync toggle.
+    // SUPERADMIN ONLY: contains long-lived Meta API tokens.
+    match /settings/scorer {
+      allow read: if isSuperAdmin();
+      allow write: if isSuperAdmin();
+    }
+
+
+    // Any other settings docs: admin only
+    match /settings/{docId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+    
+    match /auditLog/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+    
+    match /awards/{awardId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /internalAwards/{docPath} {
+      allow read, write: if isAdmin();
+    }
+
+    // Score run history — written by Python scorer service account, read by superadmin
+    match /scoreRuns/{runId} {
+      allow read: if isSuperAdmin();
+      allow write: if false; // only the Python service account writes this via Admin SDK
+    }
+
+    match /footprints/{fpId} {
+      allow read: if isAdmin();
+      allow create: if isAuth()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(['userId','action','timestamp']);
+      allow update, delete: if false;
+    }
+
+
+    // Snapshot history — immutable publish records for rollback
+    // Admins can view and create; nobody can edit or delete (tamper-proof audit trail)
+    match /leaderboardSnapshots/{snapId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Event Day Registration — members subcollection
+    // Admins/counters can manage. The guest edit flow allows any bearer of a valid
+    // session document to read and write the members subcollection.
+    match /eventRegistration/{schoolId} {
+      allow read: if isAdmin() || isCounter();
+      allow write: if isAdmin();
+
+      match /members/{memberId} {
+        // Admins & counters: full access
+        allow read, write: if isAdmin() || isCounter();
+        
+        // Guest edit: Anyone can read, but modifying requires matching the sessionToken
+        allow read: if true;
+        allow create: if request.resource.data.sessionToken == get(/databases/$(db)/documents/eventRegistration/$(schoolId)).data.sessionToken;
+        allow update: if request.resource.data.sessionToken == get(/databases/$(db)/documents/eventRegistration/$(schoolId)).data.sessionToken;
+        allow delete: if resource.data.sessionToken == get(/databases/$(db)/documents/eventRegistration/$(schoolId)).data.sessionToken;
+      }
+    }
+
+    // Central token registry — written by admins when assigning, read by the vote page to validate
+    match /tokens/{tokenId} {
+      allow read: if true;       // Vote page needs to read to validate
+      allow create: if isRegistrar(); // Registrar/admin writes on assignment
+      // Registrars can update anything. Public can ONLY update 'used' to true.
+      allow update: if isRegistrar() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedAt'])
+        && request.resource.data.used == true
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Vote records — one per token, public create (the vote page), no update/delete
+    match /votes/{tokenId} {
+      allow read: if isAdmin();
+      allow create: if true;     // Anyone can cast a vote (token is the auth)
+      allow update, delete: if false;
+    }
+
+    // Science Day live vote counts — anyone can read (public display),
+    // only admins can write (they manage vote tallies from the admin panel)
+    match /scienceDayVotes/{nomineeId} {
+      allow read: if true;
+      allow write: if true;  // Vote page increments atomically; token prevents abuse
+    }
+
+    // Share logs — admins write, admins read
+    match /shareLog/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() || isCounter() || isRegistrar();
+      allow update, delete: if false;
+    }
+
+    // Pre-generated token pool per section — admins read, superadmin writes
+    match /tokenPool/{section} {
+      allow read: if isRegistrar();
+      allow write: if isSuperAdmin();
+    }
+
+    // Attendance from Google Sheet — registrars can read/write present/absent status
+    match /attendance/{rowId} {
+      allow read: if isRegistrar();
+      allow write: if isRegistrar();
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.firebase/
+.env
+.env.*
+!.env.example
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# credentials
+*firebase-adminsdk*.json
+firebase-applet-config.json
+scorer/firebase_key.json
+scorer/.env
+scorer/linkedin_session*
+scorer/config.json
+scorer/manual_counts.json
+scorer/score_log.txt
+__pycache__/
+
+# event data exports
+*.csv
+*.xlsx
+*.zip
+
+.DS_Store

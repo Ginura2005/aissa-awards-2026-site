@@ -1,0 +1,20 @@
+{
+  "_comment": "Copy to config.json. Each school id must match its Firestore leaderboard/{id} document ID. caps are optional per-platform trust caps (null = no cap).",
+  "thresholds": {
+    "instagram_velocity_per_4hr": 150000,
+    "facebook_velocity_per_4hr": 5000,
+    "linkedin_velocity_per_4hr": 500,
+    "whatsapp_velocity_per_4hr": 500,
+    "ig_fb_max_ratio": 150
+  },
+  "schools": [
+    {
+      "id": "FIRESTORE_DOC_ID",
+      "name": "Example School",
+      "facebook_post_id": "PAGEID_POSTID",
+      "instagram_media_id": "IG_MEDIA_ID",
+      "linkedin_post_url": "https://www.linkedin.com/feed/update/urn:li:activity:0000000000000000000/",
+      "caps": { "instagram": null, "facebook": null, "linkedin": null }
+    }
+  ]
+}
